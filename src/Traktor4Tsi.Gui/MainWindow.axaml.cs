@@ -30,6 +30,8 @@ public partial class MainWindow : Window
         string? guess = FindBundledCatalog();
         if (guess is not null)
             CatalogPathBox.Text = guess;
+
+        InitEditorTab();
     }
 
     private void OnThemeToggleChanged(object? sender, RoutedEventArgs e)

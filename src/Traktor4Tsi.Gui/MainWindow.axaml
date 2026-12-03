@@ -2,48 +2,263 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="820" d:DesignHeight="560"
+        mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="680"
         x:Class="Traktor4Tsi.Gui.MainWindow"
-        Title="traktor4-tsi" Width="820" Height="560" MinWidth="640" MinHeight="420">
+        Icon="avares://Traktor4Tsi.Gui/Assets/app-icon.ico"
+        Title="traktor4-tsi" Width="980" Height="680" MinWidth="760" MinHeight="520">
     <Panel>
         <DockPanel Margin="12">
 
-            <StackPanel DockPanel.Dock="Top" Spacing="8">
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                    <TextBlock Grid.Column="0" Name="TitleText" Text="traktor4-tsi" FontSize="20" FontWeight="Bold" />
-                    <CheckBox Grid.Column="1" Name="AmberToggle" Content="Amber phosphor" Click="OnThemeToggleChanged" Margin="0,0,12,0" />
-                    <CheckBox Grid.Column="2" Name="CrtToggle" Content="Retro CRT effects" Click="OnThemeToggleChanged" />
-                </Grid>
-                <TextBlock Text="A starting point for Traktor Pro 4.x controller mappings. Not a finished performance mapping -- always refine controls you actually use in Controller Manager after importing."
-                           TextWrapping="Wrap" Opacity="0.75" />
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                <TextBlock Grid.Column="0" Name="TitleText" Text="traktor4-tsi" FontSize="20" FontWeight="Bold" />
+                <CheckBox Grid.Column="1" Name="AmberToggle" Content="Amber phosphor" Click="OnThemeToggleChanged" Margin="0,0,12,0" />
+                <CheckBox Grid.Column="2" Name="CrtToggle" Content="Retro CRT effects" Click="OnThemeToggleChanged" />
+            </Grid>
 
-                <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,8,0,0">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Source/template .tsi:" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="0" Grid.Column="1" Name="SourcePathBox" Margin="4" PlaceholderText="Path to a real Traktor Settings.tsi or any previously-saved .tsi" />
-                    <Button Grid.Row="0" Grid.Column="2" Content="Browse…" Click="OnBrowseSource" Margin="4" />
+            <TabControl DockPanel.Dock="Top">
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Command catalog JSON:" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="1" Grid.Column="1" Name="CatalogPathBox" Margin="4" PlaceholderText="data/traktor_commands_catalog_v4.5.1.json" />
-                    <Button Grid.Row="1" Grid.Column="2" Content="Browse…" Click="OnBrowseCatalog" Margin="4" />
+                <!-- ===================== Quick Actions ===================== -->
+                <TabItem Header="Quick Actions">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Spacing="8">
+                            <TextBlock Text="Bulk operations: verify a file, inspect it, or generate a mapping covering a whole command catalog. See the Help tab for what each one does."
+                                       TextWrapping="Wrap" Opacity="0.75" />
 
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Output .tsi:" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Name="OutputPathBox" Margin="4" PlaceholderText="Where to write the generated/test file" />
-                    <Button Grid.Row="2" Grid.Column="2" Content="Save as…" Click="OnBrowseOutput" Margin="4" />
-                </Grid>
+                            <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,8,0,0">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Source/template .tsi:" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Name="SourcePathBox" Margin="4"
+                                         PlaceholderText="Path to a real Traktor Settings.tsi or any previously-saved .tsi"
+                                         ToolTip.Tip="The file to check/inspect, or the template whose ports/MIDI-definitions a generated mapping is based on." />
+                                <Button Grid.Row="0" Grid.Column="2" Content="Browse…" Click="OnBrowseSource" Margin="4" />
 
-                <WrapPanel Margin="0,8,0,0">
-                    <Button Content="Round-trip Check (source)" Click="OnRoundtripCheck" Margin="0,0,8,8" />
-                    <Button Content="Inspect (source)" Click="OnInspect" Margin="0,0,8,8" />
-                    <Button Content="Make Test Mapping → output" Click="OnMakeTestMapping" Margin="0,0,8,8" />
-                    <Button Content="Generate Full Mapping → output" Click="OnGenerateFullMapping" Margin="0,0,8,8" FontWeight="Bold" />
-                </WrapPanel>
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Command catalog JSON:" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Name="CatalogPathBox" Margin="4" TextChanged="OnCatalogPathChanged"
+                                         PlaceholderText="data/traktor_commands_catalog_v4.5.1.json"
+                                         ToolTip.Tip="Every Traktor command and whether it supports In/Out. Used by Generate Full Mapping and by the Mapping Editor's command search." />
+                                <Button Grid.Row="1" Grid.Column="2" Content="Browse…" Click="OnBrowseCatalog" Margin="4" />
 
-                <TextBlock Text="Result:" FontWeight="Bold" Margin="0,4,0,0" />
-            </StackPanel>
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Output .tsi:" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Name="OutputPathBox" Margin="4"
+                                         PlaceholderText="Where to write the generated/test file" />
+                                <Button Grid.Row="2" Grid.Column="2" Content="Save as…" Click="OnBrowseOutput" Margin="4" />
+                            </Grid>
 
-            <TextBox Name="LogBox" DockPanel.Dock="Bottom" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
-                     FontSize="12"
-                     VerticalContentAlignment="Top" Text="Pick a source file, then try Round-trip Check or Inspect." />
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button Content="Round-trip Check (source)" Click="OnRoundtripCheck" Margin="0,0,8,8"
+                                        ToolTip.Tip="Read-only. Proves the source file decodes and re-encodes byte-identical before anything else is trusted." />
+                                <Button Content="Inspect (source)" Click="OnInspect" Margin="0,0,8,8"
+                                        ToolTip.Tip="Read-only. Dumps every parsed field in the source file." />
+                                <Button Content="Make Test Mapping → output" Click="OnMakeTestMapping" Margin="0,0,8,8"
+                                        ToolTip.Tip="Builds a minimal, non-personal one-control test file to prove the write path works in real Traktor." />
+                                <Button Content="Generate Full Mapping → output" Click="OnGenerateFullMapping" Margin="0,0,8,8" FontWeight="Bold"
+                                        ToolTip.Tip="Builds a mapping covering every command in the catalog, as a generic starting point." />
+                            </WrapPanel>
+
+                            <TextBlock Text="Result:" FontWeight="Bold" Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <TextBox Name="LogBox" DockPanel.Dock="Bottom" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                 FontSize="12"
+                                 VerticalContentAlignment="Top" Text="Pick a source file, then try Round-trip Check or Inspect." />
+                    </DockPanel>
+                </TabItem>
+
+                <!-- ===================== Mapping Editor ===================== -->
+                <TabItem Header="Mapping Editor">
+                    <DockPanel Margin="8">
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="140,*,Auto,Auto" Margin="0,0,0,8">
+                            <TextBlock Grid.Column="0" Text="File to edit:" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Name="EditorFilePathBox" Margin="4"
+                                     PlaceholderText="A .tsi file to load mappings from and save hand-built ones into"
+                                     ToolTip.Tip="This file's existing MIDI-definitions template, ports, and device info are kept; only the Mappings/Bindings lists change." />
+                            <Button Grid.Column="2" Content="Browse…" Click="OnBrowseEditorFile" Margin="4" />
+                            <Button Grid.Column="3" Content="Load" Click="OnLoadEditorFile" Margin="4" FontWeight="Bold" />
+                        </Grid>
+
+                        <TextBlock DockPanel.Dock="Bottom" Name="EditorStatusText" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="Load a file to see its existing mappings, or start a New Mapping below." />
+
+                        <Grid ColumnDefinitions="280,*">
+                            <!-- Left: existing mappings in the loaded file -->
+                            <DockPanel Grid.Column="0" Margin="0,0,8,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                                    <Button Content="New Mapping" Click="OnNewMapping" />
+                                    <Button Content="Delete Selected" Click="OnDeleteMapping" />
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Existing mappings:" FontWeight="Bold" Margin="0,0,0,4" />
+                                <ListBox Name="MappingsListBox" SelectionChanged="OnMappingSelected" />
+                            </DockPanel>
+
+                            <!-- Right: full field editor -->
+                            <ScrollViewer Grid.Column="1">
+                                <StackPanel Spacing="10">
+
+                                    <TextBlock Text="Command" FontWeight="Bold" />
+                                    <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Search catalog:" VerticalAlignment="Center" />
+                                        <TextBox Grid.Row="0" Grid.Column="1" Name="CommandSearchBox" Margin="4" TextChanged="OnCommandSearchChanged"
+                                                 PlaceholderText="Type to search, e.g. 'Play' or 'Hotcue'"
+                                                 ToolTip.Tip="Filters the catalog loaded from the Quick Actions tab's catalog path. Click a result below to fill in the control id." />
+                                        <ListBox Grid.Row="1" Grid.Column="1" Name="CommandResultsList" Margin="4" Height="90"
+                                                 SelectionChanged="OnCommandSelected" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*">
+                                        <TextBlock Grid.Column="0" Text="Control id:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="ControlIdBox" Margin="4" Minimum="0" Maximum="999999" FormatString="0"
+                                                       ToolTip.Tip="The raw Traktor command id this mapping targets (see data/traktor_commands_catalog_v4.5.1.json). Picked automatically from the search above." />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*">
+                                        <TextBlock Grid.Column="0" Text="Direction:" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Name="TypeCombo" Margin="4" HorizontalAlignment="Stretch"
+                                                  ToolTip.Tip="In = Traktor receives this control from your MIDI device. Out = Traktor sends feedback (e.g. LED/level) to your device." />
+                                    </Grid>
+
+                                    <Separator />
+                                    <TextBlock Text="MIDI binding" FontWeight="Bold" />
+                                    <Grid ColumnDefinitions="140,*,*">
+                                        <TextBlock Grid.Column="0" Text="Channel:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="ChannelBox" Margin="4" Minimum="1" Maximum="16" FormatString="0" ValueChanged="OnMidiFieldChanged" />
+                                        <ComboBox Grid.Column="2" Name="MidiKindCombo" Margin="4" SelectionChanged="OnMidiKindChanged" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*" Name="CcNumberRow">
+                                        <TextBlock Grid.Column="0" Text="CC number:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="CcNumberBox" Margin="4" Minimum="0" Maximum="127" FormatString="0" ValueChanged="OnMidiFieldChanged" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*" Name="NoteNameRow" IsVisible="False">
+                                        <TextBlock Grid.Column="0" Text="Note name:" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Name="NoteNameCombo" Margin="4" HorizontalAlignment="Stretch" SelectionChanged="OnMidiFieldComboChanged"
+                                                  ToolTip.Tip="Sharp-note naming (e.g. 'C#5') is assumed, not yet confirmed against a real file -- see docs/COMPATIBILITY.md." />
+                                    </Grid>
+                                    <TextBlock Name="MidiNotePreviewText" Opacity="0.75" FontFamily="Consolas,Menlo,monospace" />
+
+                                    <Separator />
+                                    <TextBlock Text="Controller behavior" FontWeight="Bold" />
+                                    <Grid ColumnDefinitions="140,*">
+                                        <TextBlock Grid.Column="0" Text="Controller type:" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Name="ControllerTypeCombo" Margin="4" HorizontalAlignment="Stretch"
+                                                  ToolTip.Tip="Button = momentary/toggle switch. FaderOrKnob = continuous control. Encoder = relative/endless knob. Led = feedback light (Out mappings)." />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*">
+                                        <TextBlock Grid.Column="0" Text="Interaction mode:" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Name="InteractionModeCombo" Margin="4" HorizontalAlignment="Stretch"
+                                                  ToolTip.Tip="Trigger = one-shot action. Toggle/Hold = button behavior. Direct = absolute value (faders/knobs). Output = feedback (Out mappings)." />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*">
+                                        <TextBlock Grid.Column="0" Text="Deck/target:" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Name="DeckCombo" Margin="4" HorizontalAlignment="Stretch"
+                                                  ToolTip.Tip="Which deck/FX-unit/remix-slot this mapping targets. Names combine every Traktor meaning of that slot index." />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*">
+                                        <TextBlock Grid.Column="0" Text="Resolution:" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Name="ResolutionCombo" Margin="4" HorizontalAlignment="Stretch" />
+                                    </Grid>
+
+                                    <Separator />
+                                    <TextBlock Text="Toggles" FontWeight="Bold" />
+                                    <WrapPanel>
+                                        <CheckBox Name="AutoRepeatCheck" Content="Auto-repeat" Margin="0,0,16,0" />
+                                        <CheckBox Name="InvertCheck" Content="Invert" Margin="0,0,16,0" />
+                                        <CheckBox Name="SoftTakeoverCheck" Content="Soft takeover" />
+                                    </WrapPanel>
+
+                                    <Separator />
+                                    <TextBlock Text="Fine-tuning" FontWeight="Bold" />
+                                    <Grid ColumnDefinitions="140,*,140,*">
+                                        <TextBlock Grid.Column="0" Text="Rotary sensitivity:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="RotarySensitivityBox" Margin="4" Minimum="0" FormatString="0.##"
+                                                       ToolTip.Tip="1% in Traktor's UI = 0.5 here; Traktor uses 15 (300%) when Interaction Mode is Direct." />
+                                        <TextBlock Grid.Column="2" Text="Rotary acceleration:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="3" Name="RotaryAccelerationBox" Margin="4" Minimum="0" FormatString="0.##" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*">
+                                        <TextBlock Grid.Column="0" Text="Set value to:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="SetValueToBox" Margin="4" FormatString="0.##"
+                                                       ToolTip.Tip="For Direct-mode buttons bound to a specific value, e.g. a hotcue number." />
+                                    </Grid>
+
+                                    <Separator />
+                                    <TextBlock Text="Modifiers (optional)" FontWeight="Bold" />
+                                    <Grid ColumnDefinitions="140,*,140,*">
+                                        <TextBlock Grid.Column="0" Text="Modifier 1 id:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="ModifierOneIdBox" Margin="4" FormatString="0" />
+                                        <TextBlock Grid.Column="2" Text="Modifier 1 value:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="3" Name="ModifierOneValueBox" Margin="4" FormatString="0" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*,140,*">
+                                        <TextBlock Grid.Column="0" Text="Modifier 2 id:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="ModifierTwoIdBox" Margin="4" FormatString="0" />
+                                        <TextBlock Grid.Column="2" Text="Modifier 2 value:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="3" Name="ModifierTwoValueBox" Margin="4" FormatString="0" />
+                                    </Grid>
+
+                                    <Separator />
+                                    <TextBlock Text="LED / output range (Out mappings)" FontWeight="Bold" />
+                                    <Grid ColumnDefinitions="140,*,140,*">
+                                        <TextBlock Grid.Column="0" Text="Min controller range:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="LedMinControllerRangeBox" Margin="4" FormatString="0.##" />
+                                        <TextBlock Grid.Column="2" Text="Max controller range:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="3" Name="LedMaxControllerRangeBox" Margin="4" FormatString="0.##" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*,140,*">
+                                        <TextBlock Grid.Column="0" Text="Min MIDI range:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Name="LedMinMidiRangeBox" Margin="4" Minimum="0" Maximum="127" FormatString="0" />
+                                        <TextBlock Grid.Column="2" Text="Max MIDI range:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="3" Name="LedMaxMidiRangeBox" Margin="4" Minimum="0" Maximum="127" FormatString="0" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="140,*,140,*">
+                                        <CheckBox Grid.Column="0" Grid.ColumnSpan="2" Name="LedInvertCheck" Content="LED invert" />
+                                        <TextBlock Grid.Column="2" Text="LED blend:" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="3" Name="LedBlendBox" Margin="4" FormatString="0" />
+                                    </Grid>
+
+                                    <Separator />
+                                    <TextBlock Text="Comment" FontWeight="Bold" />
+                                    <TextBox Name="CommentBox" PlaceholderText="Optional note shown in Traktor's Controller Manager" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,16">
+                                        <Button Content="Add / Update Mapping" Click="OnUpsertMapping" FontWeight="Bold" />
+                                        <Button Content="Save File" Click="OnSaveEditorFile" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- ===================== Help ===================== -->
+                <TabItem Header="Help">
+                    <ScrollViewer Margin="8">
+                        <StackPanel Spacing="10" MaxWidth="760" HorizontalAlignment="Left">
+                            <TextBlock Text="What this tool does" FontWeight="Bold" FontSize="16" />
+                            <TextBlock TextWrapping="Wrap" Text="traktor4-tsi reads and writes Traktor Pro 4.x's .tsi controller-mapping file format. 'Quick Actions' covers bulk/file-level operations; 'Mapping Editor' lets you hand-build or edit individual control mappings with every field exposed, the same fields Traktor's own Controller Manager shows." />
+
+                            <TextBlock Text="Quick Actions tab" FontWeight="Bold" FontSize="14" Margin="0,8,0,0" />
+                            <TextBlock TextWrapping="Wrap" Text="• Round-trip Check: read-only safety proof that a file decodes and re-encodes identically -- run this on any file before trusting further edits to it." />
+                            <TextBlock TextWrapping="Wrap" Text="• Inspect: read-only dump of every parsed field, useful for understanding what's actually inside a file." />
+                            <TextBlock TextWrapping="Wrap" Text="• Make Test Mapping: builds a tiny, non-personal file (one Deck A Play/Pause control on an unused MIDI note) to prove the write path works end-to-end in real Traktor before trusting anything bigger." />
+                            <TextBlock TextWrapping="Wrap" Text="• Generate Full Mapping: builds a mapping covering every command in the loaded catalog JSON, each on its own MIDI CC -- a generic starting point, not a finished performance mapping." />
+
+                            <TextBlock Text="Mapping Editor tab" FontWeight="Bold" FontSize="14" Margin="0,8,0,0" />
+                            <TextBlock TextWrapping="Wrap" Text="1. Load a .tsi file (ideally one already imported into Traktor, so its MIDI-definitions template already covers the channel/CC or note you want)." />
+                            <TextBlock TextWrapping="Wrap" Text="2. Pick an existing mapping on the left to edit it, or click New Mapping to start blank." />
+                            <TextBlock TextWrapping="Wrap" Text="3. Search the catalog for the Traktor command you want, or type its id directly." />
+                            <TextBlock TextWrapping="Wrap" Text="4. Set the MIDI channel/CC (or note), the controller behavior fields, and any fine-tuning -- hover any field for a tooltip explaining it." />
+                            <TextBlock TextWrapping="Wrap" Text="5. Click Add / Update Mapping, then Save File. Import the result into Traktor via Controller Manager -> Add... -> Import." />
+
+                            <TextBlock Text="Field meanings" FontWeight="Bold" FontSize="14" Margin="0,8,0,0" />
+                            <TextBlock TextWrapping="Wrap" Text="Controller Type -- what kind of physical control this is: Button (momentary/toggle), FaderOrKnob (continuous), Encoder (relative/endless), Led (feedback light, for Out mappings)." />
+                            <TextBlock TextWrapping="Wrap" Text="Interaction Mode -- how Traktor interprets the incoming value: Trigger (one-shot), Toggle/Hold (button behaviors), Direct (absolute value, e.g. faders), Relative/Increment/Decrement (endless encoders), Reset, Output (feedback)." />
+                            <TextBlock TextWrapping="Wrap" Text="Deck/target -- which deck, FX unit, or remix-deck slot this mapping controls. The dropdown names combine every meaning Traktor assigns to that slot index (e.g. the same index means Deck A, FX Unit 1, or Remix Deck 1 Slot 1 depending on the command)." />
+                            <TextBlock TextWrapping="Wrap" Text="Resolution -- Fine/Coarse/Switch controls how much the value changes per MIDI step; mostly matters for encoders/knobs." />
+                            <TextBlock TextWrapping="Wrap" Text="Some fields (the LED/output range group, modifiers) only matter for specific command types -- leave them at their defaults if you're not sure, and refine in Traktor's own Controller Manager after importing." />
+
+                            <TextBlock Text="A note on accuracy" FontWeight="Bold" FontSize="14" Margin="0,8,0,0" />
+                            <TextBlock TextWrapping="Wrap" Text="This format was reverse-engineered, not published by Native Instruments. Round-tripping a real file byte-identical is proven; hand-building entirely new mappings for every command is less exhaustively tested. If Traktor rejects or misbehaves on something you build here, please open an issue on GitHub with the command name -- see docs/COMPATIBILITY.md for exactly what's confirmed vs. still assumed." />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+            </TabControl>
         </DockPanel>
 
         <!--

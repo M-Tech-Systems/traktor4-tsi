@@ -1,9 +1,12 @@
 # traktor4-tsi
 
-A clean-room C# library and CLI for reading and writing **Traktor Pro 4.x**
-`.tsi` controller-mapping files, built by the team behind
+A clean-room C# library, CLI, and cross-platform GUI for reading and writing
+**Traktor Pro 4.x** `.tsi` controller-mapping files, built by the team behind
 [ResidentSet](https://residentset.com) (a DJ/MIR product that automates
-Traktor over MIDI as part of a preview-mix engine).
+Traktor over MIDI as part of a preview-mix engine). The GUI covers both bulk
+operations (verify/inspect a file, generate a full mapping) and a complete
+per-field mapping editor, so DJs who have no reason to touch a command line
+can still build and tweak mappings by hand.
 
 ## Why this exists
 
