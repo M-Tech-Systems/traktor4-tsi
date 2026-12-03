@@ -16,6 +16,15 @@ generate and verify real `.tsi` mappings for our own product and found no
 up-to-date, cross-platform, permissively-licensed way to do it -- so we built
 one and are giving it back.
 
+**This library, CLI, and GUI are open source starting now** -- MIT-licensed,
+free to use, fork, modify, and build on immediately, no waiting period and
+no strings attached. [ResidentSet](https://residentset.com), the commercial
+DJ/MIR product that motivated this work, stays a separate, closed-source
+product built *using* this repo -- it is not the other way around, and this
+repo doesn't become proprietary if ResidentSet changes. The two are
+independent: this code is yours to use regardless of what happens to our
+commercial product.
+
 **What's confirmed, not guessed:** the outer XML container, the inner
 binary chunk framing, and every field layout in this repo were verified
 byte-for-byte against real Traktor Pro 4.5.1 files on a real Mac install --
@@ -54,6 +63,10 @@ own Traktor-automation code) would end up here either way.
   each. Sourced from [Interaktiv Audio](https://interaktivaudio.com/traktor-commands)
   (CC BY 4.0), who verified it against real Traktor import/export for their
   own commercial product -- not decompiled, not guessed.
+- **`Traktor4Tsi.Gui`** -- a cross-platform desktop app (Avalonia, Mac/
+  Windows/Linux) wrapping the same four operations above with file pickers
+  and a results pane, for DJs who have no reason to touch a command line.
+  Run it with `dotnet run --project src/Traktor4Tsi.Gui`.
 
 ## A generated master mapping, ready to import
 
@@ -65,12 +78,17 @@ without building anything. Import it via Traktor's Controller Manager ->
 of controls you actually use -- it is deliberately generic, not a finished
 performance mapping.
 
-## Status: CLI-only today, GUI planned
+## The "M-Tech phosphor terminal" look
 
-This targets DJs, most of whom have no reason to touch a command line.
-A proper cross-platform GUI (pick a file, generate a mapping, done) is
-planned -- tracked in [issues](../../issues). Until then, the CLI commands
-above are usable as-is if you're comfortable with a terminal.
+Every GUI/TUI we build carries the same visual identity: a dark background
+and monospace phosphor-green text by default (classic terminal look), with
+an **Amber phosphor** toggle for anyone who prefers that instead, and an
+entirely optional **Retro CRT effects** toggle (scanlines + glow) for
+anyone who wants it -- off by default, never forced on. `App.axaml` in
+`Traktor4Tsi.Gui` defines this as reusable `DynamicResource` brushes
+(`PhosphorBrush`, `PhosphorDimBrush`, `TerminalBackgroundBrush`); copy that
+resource block and the `Application.Styles` below it into any other
+Avalonia project to carry the same look over.
 
 ## Format notes for contributors
 

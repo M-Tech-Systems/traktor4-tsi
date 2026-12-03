@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Traktor4Tsi.Cli/Traktor4Tsi.Cli.csproj" />
     <Project Path="src/Traktor4Tsi.Core/Traktor4Tsi.Core.csproj" />
+    <Project Path="src/Traktor4Tsi.Gui/Traktor4Tsi.Gui.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Traktor4Tsi.Tests/Traktor4Tsi.Tests.csproj" />

@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="820" d:DesignHeight="560"
+        x:Class="Traktor4Tsi.Gui.MainWindow"
+        Title="traktor4-tsi" Width="820" Height="560" MinWidth="640" MinHeight="420">
+    <Panel>
+        <DockPanel Margin="12">
+
+            <StackPanel DockPanel.Dock="Top" Spacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Grid.Column="0" Name="TitleText" Text="traktor4-tsi" FontSize="20" FontWeight="Bold" />
+                    <CheckBox Grid.Column="1" Name="AmberToggle" Content="Amber phosphor" Click="OnThemeToggleChanged" Margin="0,0,12,0" />
+                    <CheckBox Grid.Column="2" Name="CrtToggle" Content="Retro CRT effects" Click="OnThemeToggleChanged" />
+                </Grid>
+                <TextBlock Text="A starting point for Traktor Pro 4.x controller mappings. Not a finished performance mapping -- always refine controls you actually use in Controller Manager after importing."
+                           TextWrapping="Wrap" Opacity="0.75" />
+
+                <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,8,0,0">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Source/template .tsi:" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Name="SourcePathBox" Margin="4" PlaceholderText="Path to a real Traktor Settings.tsi or any previously-saved .tsi" />
+                    <Button Grid.Row="0" Grid.Column="2" Content="Browse…" Click="OnBrowseSource" Margin="4" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Command catalog JSON:" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Name="CatalogPathBox" Margin="4" PlaceholderText="data/traktor_commands_catalog_v4.5.1.json" />
+                    <Button Grid.Row="1" Grid.Column="2" Content="Browse…" Click="OnBrowseCatalog" Margin="4" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Output .tsi:" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Name="OutputPathBox" Margin="4" PlaceholderText="Where to write the generated/test file" />
+                    <Button Grid.Row="2" Grid.Column="2" Content="Save as…" Click="OnBrowseOutput" Margin="4" />
+                </Grid>
+
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Content="Round-trip Check (source)" Click="OnRoundtripCheck" Margin="0,0,8,8" />
+                    <Button Content="Inspect (source)" Click="OnInspect" Margin="0,0,8,8" />
+                    <Button Content="Make Test Mapping → output" Click="OnMakeTestMapping" Margin="0,0,8,8" />
+                    <Button Content="Generate Full Mapping → output" Click="OnGenerateFullMapping" Margin="0,0,8,8" FontWeight="Bold" />
+                </WrapPanel>
+
+                <TextBlock Text="Result:" FontWeight="Bold" Margin="0,4,0,0" />
+            </StackPanel>
+
+            <TextBox Name="LogBox" DockPanel.Dock="Bottom" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                     FontSize="12"
+                     VerticalContentAlignment="Top" Text="Pick a source file, then try Round-trip Check or Inspect." />
+        </DockPanel>
+
+        <!--
+            Optional CRT scanline overlay, off by default, toggled by CrtToggle.
+            IsHitTestVisible=False so it never swallows clicks. Tiled 1x3px bitmap
+            with a faint dark line on the bottom row, built in code-behind.
+        -->
+        <Border Name="ScanlineOverlay" IsHitTestVisible="False" IsVisible="False" />
+    </Panel>
+</Window>

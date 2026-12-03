@@ -1,0 +1,57 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Traktor4Tsi.Gui.App"
+             RequestedThemeVariant="Dark">
+
+    <Application.Resources>
+        <!--
+            The "M-Tech phosphor terminal" look: a shared visual identity meant
+            to be reused as-is across our other GUI/TUI tools so they're all
+            recognizable at a glance. Default is green; MainWindow's amber
+            toggle swaps these three brushes at runtime via DynamicResource.
+            Copy this Resources block + the Styles below into any other
+            Avalonia project to carry the same look over.
+        -->
+        <Color x:Key="PhosphorColor">#3BFF6B</Color>
+        <SolidColorBrush x:Key="PhosphorBrush" Color="#3BFF6B" />
+        <SolidColorBrush x:Key="PhosphorDimBrush" Color="#1E8A3C" />
+        <SolidColorBrush x:Key="TerminalBackgroundBrush" Color="#06100A" />
+    </Application.Resources>
+
+    <Application.Styles>
+        <Fluent2Theme />
+
+        <Style Selector="Window">
+            <Setter Property="Background" Value="{DynamicResource TerminalBackgroundBrush}" />
+            <Setter Property="FontFamily" Value="Consolas,Menlo,Cascadia Mono,monospace" />
+        </Style>
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource PhosphorBrush}" />
+            <Setter Property="FontFamily" Value="Consolas,Menlo,Cascadia Mono,monospace" />
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource PhosphorBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TerminalBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PhosphorDimBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource PhosphorBrush}" />
+            <Setter Property="FontFamily" Value="Consolas,Menlo,Cascadia Mono,monospace" />
+        </Style>
+        <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource PhosphorBrush}" />
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="Foreground" Value="{DynamicResource PhosphorBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TerminalBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PhosphorDimBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="Consolas,Menlo,Cascadia Mono,monospace" />
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PhosphorDimBrush}" />
+        </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource PhosphorBrush}" />
+            <Setter Property="FontFamily" Value="Consolas,Menlo,Cascadia Mono,monospace" />
+        </Style>
+    </Application.Styles>
+</Application>
