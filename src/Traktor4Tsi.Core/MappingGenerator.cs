@@ -1,0 +1,120 @@
+using Traktor4Tsi.Core.Format;
+
+namespace Traktor4Tsi.Core;
+
+/// <summary>
+/// Builds a "master mapping" Device covering every command in a
+/// <see cref="CommandCatalog"/>, both In and Out where the catalog says a
+/// command supports it. Defaults are deliberately generic -- a sensible
+/// starting point meant to be refined per-control in Controller Manager,
+/// not a finished performance mapping. All Controller Type / Interaction
+/// Mode choices below are picked from the catalog's own documented "kind"
+/// field (see data/traktor_commands_catalog_v4.5.1.json's legend), not guessed.
+/// </summary>
+public static class MappingGenerator
+{
+    /// <summary>
+    /// Every mapping is assigned a unique (channel, CC) slot, scanning
+    /// channels 1-16 x CC 0-127 in order. 877 mappings (417 In + 460 Out, at
+    /// time of writing against the 524-command v4.5.1 catalog) fit in the
+    /// first 7 channels of this 2048-slot space with room to spare -- no
+    /// Note-based bindings needed, which keeps every assignment uniform.
+    /// </summary>
+    public static Device GenerateFullMapping(Device template, CommandCatalog catalog, string deviceComment)
+    {
+        var templateMapping = template.Data.Mappings.List.Mappings.FirstOrDefault()
+            ?? throw new InvalidOperationException("Template device has no mappings to copy FrameIds from.");
+        var templateBinding = template.Data.Mappings.MidiBindings.Bindings.FirstOrDefault()
+            ?? throw new InvalidOperationException("Template device has no MIDI bindings to copy FrameIds from.");
+        var templateSettings = templateMapping.Settings;
+
+        string mappingFrameId = templateMapping.FrameId;
+        string settingsFrameId = templateSettings.FrameId;
+        string bindingFrameId = templateBinding.FrameId;
+
+        var availableCcNotes = new HashSet<string>(
+            template.Data.MidiDefinitions.In.Definitions.Select(d => d.MidiNote));
+
+        var newMappings = new List<Mapping>();
+        var newBindings = new List<MidiNoteBinding>();
+
+        int slotIndex = 0;
+        int bindingId = 1;
+
+        foreach (var command in catalog.Commands)
+        {
+            if (command.HasIn)
+                Add(command, MappingType.In);
+            if (command.HasOut)
+                Add(command, MappingType.Out);
+        }
+
+        void Add(CatalogCommand command, MappingType type)
+        {
+            int channel = (slotIndex / 128) + 1;
+            int cc = slotIndex % 128;
+            slotIndex++;
+            if (channel > 16)
+                throw new InvalidOperationException(
+                    $"Ran out of MIDI slots (channel {channel} > 16) at command '{command.Name}' (id {command.Id}). " +
+                    "The catalog grew past what fits in CC-only addressing -- extend to Note-based slots.");
+
+            string midiNote = $"Ch{channel:D2}.CC.{cc:D3}";
+            if (!availableCcNotes.Contains(midiNote))
+                throw new InvalidOperationException(
+                    $"'{midiNote}' has no corresponding entry in the template's MidiDefinitions -- " +
+                    "the template device's generic CC/Note matrix doesn't cover this slot.");
+
+            var (controllerType, interactionMode) = PickDefaults(command, type);
+
+            var settings = new MappingSettings(
+                settingsFrameId,
+                controllerType,
+                interactionMode,
+                deck: MappingTargetDeck.AorFx1orRemixDeck1Slot1OrGlobal,
+                comment: $"traktor4tsi generated: {command.Name} ({command.Section})");
+
+            int thisBindingId = bindingId;
+            bindingId += 2; // real files use odd, incrementing-by-2 binding ids; mirrored here, not required by the format
+
+            newBindings.Add(new MidiNoteBinding(bindingFrameId, thisBindingId, midiNote));
+            newMappings.Add(new Mapping(mappingFrameId, thisBindingId, type, command.Id, settings));
+        }
+
+        template.Data.Mappings.List.Mappings.Clear();
+        template.Data.Mappings.List.Mappings.AddRange(newMappings);
+        template.Data.Mappings.MidiBindings.Bindings.Clear();
+        template.Data.Mappings.MidiBindings.Bindings.AddRange(newBindings);
+
+        template.Data.Comment.Comment = deviceComment;
+        template.Data.Ports.InPortName = "";
+        template.Data.Ports.OutPortName = "";
+
+        return template;
+    }
+
+    /// <summary>
+    /// Maps the catalog's "kind" to a Controller Type / Interaction Mode pair.
+    /// Out-direction mappings always use Led/Output regardless of kind, since
+    /// that's what feedback mappings use throughout the real file we validated
+    /// against. In-direction defaults follow the catalog's own kind legend.
+    /// </summary>
+    private static (MappingControllerType, MappingInteractionMode) PickDefaults(CatalogCommand command, MappingType type)
+    {
+        if (type == MappingType.Out)
+            return (MappingControllerType.Led, MappingInteractionMode.Output);
+
+        return command.Kind switch
+        {
+            "one-shot" => (MappingControllerType.Button, MappingInteractionMode.Trigger),
+            "gate" => (MappingControllerType.Button, MappingInteractionMode.Hold),
+            "hold-with-value" => (MappingControllerType.Button, MappingInteractionMode.Hold),
+            "switch" => (MappingControllerType.Button, MappingInteractionMode.Toggle),
+            "readout" => (MappingControllerType.Led, MappingInteractionMode.Output),
+            "continuous" or "level" or "nudge" => (MappingControllerType.FaderOrKnob, MappingInteractionMode.Direct),
+            "selector" or "step-list" or "direct-reset-list" or "direct-only-list" =>
+                (MappingControllerType.FaderOrKnob, MappingInteractionMode.Direct),
+            _ => (MappingControllerType.Button, MappingInteractionMode.Direct),
+        };
+    }
+}

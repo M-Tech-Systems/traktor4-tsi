@@ -1,0 +1,94 @@
+name: Check for new Traktor Pro version
+
+# This CANNOT validate compatibility -- Traktor has no headless/Linux build
+# and requires a real license, so nothing here can actually run it. All this
+# does is detect that Native Instruments shipped a new version, and open an
+# issue so a human with a real install does the actual check (see
+# docs/COMPATIBILITY.md and the CLI's roundtrip-check / make-test-mapping).
+
+on:
+  schedule:
+    - cron: "0 12 * * 1" # every Monday
+  workflow_dispatch: {}
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch NI's current-version page and extract version
+        id: live
+        run: |
+          set -euo pipefail
+          page=$(curl -fsSL "https://community.native-instruments.com/discussion/43/official-update-status-traktor-pro-4-current-version-4-5-1")
+          version=$(echo "$page" | grep -oE "currently available software version is [0-9]+\.[0-9]+\.[0-9]+" | grep -oE "[0-9]+\.[0-9]+\.[0-9]+" | head -1)
+          if [ -z "$version" ]; then
+            echo "Could not extract a version string -- NI likely changed their page layout." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Compare against pinned version
+        id: compare
+        env:
+          LIVE_VERSION: ${{ steps.live.outputs.version }}
+        run: |
+          pinned=$(cat .github/traktor-version-pinned.txt | tr -d '[:space:]')
+          live="$LIVE_VERSION"
+          echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          if [ "$pinned" != "$live" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open an issue if a new version was detected
+        if: steps.compare.outputs.changed == 'true'
+        uses: actions/github-script@v7
+        env:
+          PINNED_VERSION: ${{ steps.compare.outputs.pinned }}
+          LIVE_VERSION: ${{ steps.compare.outputs.live }}
+        with:
+          script: |
+            // Both values originate from this workflow's own regex match
+            // against NI's changelog text (validated as \d+\.\d+\.\d+), not
+            // from any user-controlled GitHub event payload -- still passed
+            // via env: rather than interpolated into the script, per the
+            // standard actions/github-script injection-avoidance pattern.
+            const pinned = process.env.PINNED_VERSION;
+            const live = process.env.LIVE_VERSION;
+            const label = "traktor-version-watch";
+
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: label,
+            });
+            if (existing.data.length > 0) {
+              console.log(`Issue already open (#${existing.data[0].number}), not creating another.`);
+              return;
+            }
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Traktor Pro ${live} detected (pinned: ${pinned}) -- needs real validation`,
+              labels: [label],
+              body: [
+                `Native Instruments' changelog now lists **${live}** as current; this repo is pinned to **${pinned}**.`,
+                "",
+                "This can only be validated by hand against a real Traktor install (no headless/CI path exists):",
+                "",
+                "1. Update Traktor to the new version.",
+                "2. Export/locate a real `Traktor Settings.tsi` and run `traktor4tsi roundtrip-check` against it.",
+                "3. Run `traktor4tsi make-test-mapping` against it, import the result in Controller Manager, and confirm the test control actually responds.",
+                "4. Update `docs/COMPATIBILITY.md`'s version table and `.github/traktor-version-pinned.txt`, then close this issue.",
+              ].join("\n"),
+            });
