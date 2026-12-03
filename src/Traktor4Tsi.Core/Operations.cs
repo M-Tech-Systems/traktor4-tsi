@@ -192,4 +192,43 @@ public static class Operations
             return new Result(false, sb.ToString());
         }
     }
+
+    public static Result GenerateQuadMapping(string templatePath, string catalogPath, string outputPath)
+    {
+        var sb = new StringBuilder();
+        try
+        {
+            var doc = TsiDocument.LoadFile(templatePath);
+            var template = doc.Mappings.Devices.List.FirstOrDefault()
+                ?? throw new InvalidOperationException("Template file has no devices.");
+
+            var catalog = CommandCatalog.LoadFile(catalogPath);
+            sb.AppendLine($"Catalog: Traktor {catalog.TraktorVersion}, {catalog.Commands.Count} commands");
+
+            var device = Traktor4Tsi.Core.MappingGenerator.GenerateQuadMapping(
+                template,
+                catalog,
+                $"traktor4tsi generated quad mapping -- Traktor {catalog.TraktorVersion}, " +
+                $"{catalog.Commands.Count} commands, every deck-target command on Decks A-D, every " +
+                "FX-unit-target command on FX 1-4 -- generic starting-point settings, refine per-control as needed");
+
+            doc.Mappings.Devices.List.Clear();
+            doc.Mappings.Devices.List.Add(device);
+
+            doc.Save(outputPath);
+
+            sb.AppendLine($"Wrote {outputPath}");
+            sb.AppendLine($"  {device.Data.Mappings.List.Mappings.Count} mappings, " +
+                          $"{device.Data.Mappings.MidiBindings.Bindings.Count} MIDI bindings");
+            sb.AppendLine("  Ports blanked -- assign after import. Every \"deck\"-target command has");
+            sb.AppendLine("  Deck A/B/C/D instances; every \"FX unit\"-target command has FX 1/2/3/4");
+            sb.AppendLine("  instances; everything else (global, remix deck, etc.) has one instance.");
+            return new Result(true, sb.ToString());
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine($"FAILED: {ex.GetType().Name}: {ex.Message}");
+            return new Result(false, sb.ToString());
+        }
+    }
 }

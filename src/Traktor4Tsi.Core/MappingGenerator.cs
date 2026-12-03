@@ -94,6 +94,141 @@ public static class MappingGenerator
     }
 
     /// <summary>
+    /// MappingTargetDeck's first four values (0-3) are overloaded by
+    /// Traktor itself: for a "deck" command they mean Track Deck A/B/C/D
+    /// (4 is Traktor's own deck ceiling); for an "FX unit" command the
+    /// exact same four values mean FX Unit 1/2/3/4. Driven by the
+    /// catalog's own "target" field (data/traktor_commands_catalog_v4.5.1.json),
+    /// not a guess from section names -- "global"-target commands have no
+    /// per-instance meaning at all and get exactly one mapping, same as
+    /// GenerateFullMapping. "remix deck"-target commands are deliberately
+    /// left single-instance: Remix Decks have their own, separate
+    /// 4-decks-x-4-slots addressing (RemixDeck2/3/4 Slot1-4, on top of
+    /// 0-3 meaning Remix Deck 1's own four slots), a different shape than
+    /// a simple quad-deck expansion, and ResidentSet doesn't use Remix
+    /// Decks at all -- out of scope here, can be added later if needed.
+    /// </summary>
+    private static readonly HashSet<string> QuadExpandedTargets = new(StringComparer.Ordinal)
+    {
+        "deck", "FX unit",
+    };
+
+    private static readonly MappingTargetDeck[] QuadDeckValues =
+    {
+        MappingTargetDeck.AorFx1orRemixDeck1Slot1OrGlobal,
+        MappingTargetDeck.BorFx2orRemixDeck1Slot2,
+        MappingTargetDeck.CorFx3orRemixDeck1Slot3,
+        MappingTargetDeck.DorFx4orRemixDeck1Slot4,
+    };
+
+    private static readonly string[] QuadDeckLabels = { "A", "B", "C", "D" };
+
+    /// <summary>
+    /// Same as <see cref="GenerateFullMapping"/> for pass 1 (identical CC
+    /// layout for every command on Deck/Fx-slot 1, so an already-imported
+    /// master or dual-deck mapping's existing bindings don't move), but
+    /// appends 3 more instances -- slots 2, 3, 4 -- for every command whose
+    /// catalog "target" is in <see cref="QuadExpandedTargets"/>, on new CC
+    /// slots continuing after the first pass. Built because a plain master
+    /// mapping only ever targets Deck A / FX Unit 1 for per-deck/per-unit
+    /// commands (confirmed against a real Traktor Pro 4.5.1 live test,
+    /// 2026-12-03): Traktor tops out at 4 decks and 4 FX units, so this is
+    /// the full exposed surface -- wire it all once, never touch Controller
+    /// Manager again for a new deck or FX unit.
+    /// </summary>
+    public static Device GenerateQuadMapping(Device template, CommandCatalog catalog, string deviceComment)
+    {
+        var templateMapping = template.Data.Mappings.List.Mappings.FirstOrDefault()
+            ?? throw new InvalidOperationException("Template device has no mappings to copy FrameIds from.");
+        var templateBinding = template.Data.Mappings.MidiBindings.Bindings.FirstOrDefault()
+            ?? throw new InvalidOperationException("Template device has no MIDI bindings to copy FrameIds from.");
+        var templateSettings = templateMapping.Settings;
+
+        string mappingFrameId = templateMapping.FrameId;
+        string settingsFrameId = templateSettings.FrameId;
+        string bindingFrameId = templateBinding.FrameId;
+
+        var availableCcNotes = new HashSet<string>(
+            template.Data.MidiDefinitions.In.Definitions.Select(d => d.MidiNote));
+
+        var newMappings = new List<Mapping>();
+        var newBindings = new List<MidiNoteBinding>();
+
+        int slotIndex = 0;
+        int bindingId = 1;
+
+        void Add(CatalogCommand command, MappingType type, MappingTargetDeck deck, string commentSuffix)
+        {
+            int channel = (slotIndex / 128) + 1;
+            int cc = slotIndex % 128;
+            slotIndex++;
+            if (channel > 16)
+                throw new InvalidOperationException(
+                    $"Ran out of MIDI slots (channel {channel} > 16) at command '{command.Name}' (id {command.Id}). " +
+                    "The catalog + quad expansion grew past what fits in CC-only addressing -- extend to Note-based slots.");
+
+            string midiNote = $"Ch{channel:D2}.CC.{cc:D3}";
+            if (!availableCcNotes.Contains(midiNote))
+                throw new InvalidOperationException(
+                    $"'{midiNote}' has no corresponding entry in the template's MidiDefinitions -- " +
+                    "the template device's generic CC/Note matrix doesn't cover this slot.");
+
+            var (controllerType, interactionMode) = PickDefaults(command, type);
+
+            var settings = new MappingSettings(
+                settingsFrameId,
+                controllerType,
+                interactionMode,
+                deck: deck,
+                comment: $"traktor4tsi generated: {command.Name} ({command.Section}){commentSuffix}");
+
+            int thisBindingId = bindingId;
+            bindingId += 2;
+
+            newBindings.Add(new MidiNoteBinding(bindingFrameId, thisBindingId, midiNote));
+            newMappings.Add(new Mapping(mappingFrameId, thisBindingId, type, command.Id, settings));
+        }
+
+        // Pass 1: slot 1 (Deck A / FX Unit 1 / Global, as applicable) --
+        // identical to GenerateFullMapping's single pass, same CC order.
+        foreach (var command in catalog.Commands)
+        {
+            if (command.HasIn)
+                Add(command, MappingType.In, QuadDeckValues[0], "");
+            if (command.HasOut)
+                Add(command, MappingType.Out, QuadDeckValues[0], "");
+        }
+
+        // Passes 2-4: slots B/C/D (or FX 2/3/4), only for commands whose
+        // catalog target says a second/third/fourth instance means
+        // something real.
+        for (int slot = 1; slot < QuadDeckValues.Length; slot++)
+        {
+            string suffix = $" [slot {QuadDeckLabels[slot]}]";
+            foreach (var command in catalog.Commands)
+            {
+                if (command.Target is null || !QuadExpandedTargets.Contains(command.Target))
+                    continue;
+                if (command.HasIn)
+                    Add(command, MappingType.In, QuadDeckValues[slot], suffix);
+                if (command.HasOut)
+                    Add(command, MappingType.Out, QuadDeckValues[slot], suffix);
+            }
+        }
+
+        template.Data.Mappings.List.Mappings.Clear();
+        template.Data.Mappings.List.Mappings.AddRange(newMappings);
+        template.Data.Mappings.MidiBindings.Bindings.Clear();
+        template.Data.Mappings.MidiBindings.Bindings.AddRange(newBindings);
+
+        template.Data.Comment.Comment = deviceComment;
+        template.Data.Ports.InPortName = "";
+        template.Data.Ports.OutPortName = "";
+
+        return template;
+    }
+
+    /// <summary>
     /// Maps the catalog's "kind" to a Controller Type / Interaction Mode pair.
     /// Out-direction mappings always use Led/Output regardless of kind, since
     /// that's what feedback mappings use throughout the real file we validated

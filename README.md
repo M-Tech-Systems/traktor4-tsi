@@ -66,7 +66,22 @@ own Traktor-automation code) would end up here either way.
     "master mapping" covering every command in the catalog (877 mappings
     for the 524-command v4.5.1 catalog: 417 In + 460 Out), each on its own
     MIDI CC slot, as a generic starting point to refine per-control in
-    Controller Manager.
+    Controller Manager. Every command targets a single instance (Deck A /
+    FX Unit 1) -- fine for commands with no per-instance meaning, but a
+    real limitation for anything deck- or FX-unit-scoped (confirmed
+    against a real Traktor Pro 4.5.1 live test, 2026-12-03: there is no
+    way to drive a second deck from this mapping alone).
+  - `generate-quad-mapping <template> <catalog.json> <output>` -- same
+    idea, but every command whose catalog `target` is `"deck"` gets 4
+    instances (Decks A/B/C/D, Traktor's own deck ceiling) and every
+    `"FX unit"`-target command gets 4 instances (FX 1/2/3/4), each on its
+    own new CC slot (1912 mappings total for the v4.5.1 catalog). Deck
+    A / FX 1 keep the exact same CC assignments `generate-full-mapping`
+    would produce, so an already-imported master mapping's bindings don't
+    move -- this just adds the missing B/C/D and FX 2/3/4 instances.
+    Commands with no per-instance meaning (global settings, browser
+    actions, etc.) and Remix Deck commands (their own, separate
+    4-decks-x-4-slots addressing) stay single-instance either way.
 - **`data/traktor_commands_catalog_v4.5.1.json`** -- every command Traktor
   Pro 4.5.1's Controller Manager offers, with the id a `.tsi` carries for
   each. Sourced from [Interaktiv Audio](https://interaktivaudio.com/traktor-commands)
@@ -77,15 +92,24 @@ own Traktor-automation code) would end up here either way.
   and a results pane, for DJs who have no reason to touch a command line.
   Run it with `dotnet run --project src/Traktor4Tsi.Gui`.
 
-## A generated master mapping, ready to import
+## A generated mapping, ready to import
 
-A pre-built master mapping (all 524 commands, 877 In+Out bindings on
-sequential MIDI CCs) is attached to the latest
+Two pre-built mappings are attached to the latest
 [release](../../releases/latest) for anyone who just wants a starting point
-without building anything. Import it via Traktor's Controller Manager ->
-**Add...** -> **Import**, assign your In/Out ports, then refine the handful
-of controls you actually use -- it is deliberately generic, not a finished
-performance mapping.
+without building anything:
+
+- **`quad-mapping.tsi`** (recommended) -- all 524 commands, every
+  deck-scoped command on Decks A/B/C/D and every FX-unit-scoped command on
+  FX 1/2/3/4 (1912 bindings). The full exposed surface up to Traktor's own
+  4-deck ceiling, built so you never have to come back to Controller
+  Manager just to add a second (or third, or fourth) deck or FX unit later.
+- **`master-mapping.tsi`** -- the older, single-instance-per-command
+  version (877 bindings: Deck A / FX Unit 1 only), kept for anyone who
+  specifically wants the smaller file.
+
+Import via Traktor's Controller Manager -> **Add...** -> **Import**, assign
+your In/Out ports, then refine the handful of controls you actually use --
+both are deliberately generic, not a finished performance mapping.
 
 ## Running via Docker
 
@@ -98,6 +122,8 @@ docker build -t traktor4-tsi .
 docker run --rm -v "$PWD:/data" traktor4-tsi roundtrip-check /data/Settings.tsi
 docker run --rm -v "$PWD:/data" traktor4-tsi generate-full-mapping \
   /data/Settings.tsi /app/data/traktor_commands_catalog_v4.5.1.json /data/master-mapping.tsi
+docker run --rm -v "$PWD:/data" traktor4-tsi generate-quad-mapping \
+  /data/Settings.tsi /app/data/traktor_commands_catalog_v4.5.1.json /data/quad-mapping.tsi
 ```
 
 The catalog JSON ships inside the image at `/app/data/traktor_commands_catalog_v4.5.1.json`;
