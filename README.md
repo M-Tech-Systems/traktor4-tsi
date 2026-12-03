@@ -81,6 +81,22 @@ without building anything. Import it via Traktor's Controller Manager ->
 of controls you actually use -- it is deliberately generic, not a finished
 performance mapping.
 
+## Running via Docker
+
+A container image covers the CLI (file-in, file-out operations need no
+display). The GUI is deliberately out of scope here -- see
+[issue discussion](../../issues/2) for why.
+
+```sh
+docker build -t traktor4-tsi .
+docker run --rm -v "$PWD:/data" traktor4-tsi roundtrip-check /data/Settings.tsi
+docker run --rm -v "$PWD:/data" traktor4-tsi generate-full-mapping \
+  /data/Settings.tsi /app/data/traktor_commands_catalog_v4.5.1.json /data/master-mapping.tsi
+```
+
+The catalog JSON ships inside the image at `/app/data/traktor_commands_catalog_v4.5.1.json`;
+mount your own `.tsi` files (and an output directory) via `-v`.
+
 ## The "M-Tech phosphor terminal" look
 
 Every GUI/TUI we build carries the same visual identity: a dark background

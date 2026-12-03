@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+.git/
+.github/
+src/Traktor4Tsi.Gui/
+tests/Traktor4Tsi.Tests/Fixtures/
+*.user
+.vs/
+.idea/
