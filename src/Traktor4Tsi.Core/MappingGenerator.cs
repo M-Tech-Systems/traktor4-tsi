@@ -124,6 +124,20 @@ public static class MappingGenerator
     private static readonly string[] QuadDeckLabels = { "A", "B", "C", "D" };
 
     /// <summary>
+    /// Commands whose catalog "values" enumerate a fixed list (here:
+    /// "---", "HotCue 1".."HotCue 8") where each entry needs its own
+    /// mapping instance to be independently triggerable -- the Deck axis
+    /// alone isn't enough. Currently just "Select/Set+Store Hotcue" (id
+    /// 2328), the one ResidentSet actually needs; "Delete Hotcue" (id
+    /// 2331) has the identical range/values shape and would generalize
+    /// the same way if ever needed, left out for now since it's untested.
+    /// </summary>
+    private static readonly HashSet<int> HotcueValueCommandIds = new() { 2328 };
+
+    /// <summary>Traktor's hotcue ceiling (HotCue 1-8); SetValueTo 0-7.</summary>
+    private const int HotcueCount = 8;
+
+    /// <summary>
     /// Same as <see cref="GenerateFullMapping"/> for pass 1 (identical CC
     /// layout for every command on Deck/Fx-slot 1, so an already-imported
     /// master or dual-deck mapping's existing bindings don't move), but
@@ -157,7 +171,7 @@ public static class MappingGenerator
         int slotIndex = 0;
         int bindingId = 1;
 
-        void Add(CatalogCommand command, MappingType type, MappingTargetDeck deck, string commentSuffix)
+        string NextMidiNote(CatalogCommand command)
         {
             int channel = (slotIndex / 128) + 1;
             int cc = slotIndex % 128;
@@ -172,7 +186,13 @@ public static class MappingGenerator
                 throw new InvalidOperationException(
                     $"'{midiNote}' has no corresponding entry in the template's MidiDefinitions -- " +
                     "the template device's generic CC/Note matrix doesn't cover this slot.");
+            return midiNote;
+        }
 
+        void Add(CatalogCommand command, MappingType type, MappingTargetDeck deck, string commentSuffix,
+                 float setValueTo = 0)
+        {
+            string midiNote = NextMidiNote(command);
             var (controllerType, interactionMode) = PickDefaults(command, type);
 
             var settings = new MappingSettings(
@@ -180,6 +200,7 @@ public static class MappingGenerator
                 controllerType,
                 interactionMode,
                 deck: deck,
+                setValueTo: setValueTo,
                 comment: $"traktor4tsi generated: {command.Name} ({command.Section}){commentSuffix}");
 
             int thisBindingId = bindingId;
@@ -190,9 +211,24 @@ public static class MappingGenerator
         }
 
         // Pass 1: slot 1 (Deck A / FX Unit 1 / Global, as applicable) --
-        // identical to GenerateFullMapping's single pass, same CC order.
+        // identical to GenerateFullMapping's single pass, same CC order
+        // for EVERY command, so nothing downstream in catalog order
+        // shifts slots. Hotcue-value commands (expanded separately below)
+        // still RESERVE their slot here (NextMidiNote, same as full
+        // mapping would consume) to keep that numbering guarantee, but
+        // don't emit a mapping for it -- a single generic no-value
+        // instance isn't independently useful and the real ones come
+        // from the dedicated expansion pass further down.
         foreach (var command in catalog.Commands)
         {
+            if (HotcueValueCommandIds.Contains(command.Id))
+            {
+                if (command.HasIn)
+                    NextMidiNote(command);
+                if (command.HasOut)
+                    NextMidiNote(command);
+                continue;
+            }
             if (command.HasIn)
                 Add(command, MappingType.In, QuadDeckValues[0], "");
             if (command.HasOut)
@@ -201,7 +237,8 @@ public static class MappingGenerator
 
         // Passes 2-4: slots B/C/D (or FX 2/3/4), only for commands whose
         // catalog target says a second/third/fourth instance means
-        // something real.
+        // something real. Same reservation treatment for hotcue-value
+        // commands as pass 1.
         for (int slot = 1; slot < QuadDeckValues.Length; slot++)
         {
             string suffix = $" [slot {QuadDeckLabels[slot]}]";
@@ -209,10 +246,52 @@ public static class MappingGenerator
             {
                 if (command.Target is null || !QuadExpandedTargets.Contains(command.Target))
                     continue;
+                if (HotcueValueCommandIds.Contains(command.Id))
+                {
+                    if (command.HasIn)
+                        NextMidiNote(command);
+                    if (command.HasOut)
+                        NextMidiNote(command);
+                    continue;
+                }
                 if (command.HasIn)
                     Add(command, MappingType.In, QuadDeckValues[slot], suffix);
                 if (command.HasOut)
                     Add(command, MappingType.Out, QuadDeckValues[slot], suffix);
+            }
+        }
+
+        // Hotcue-value expansion (additive, on top of the generic
+        // instances passes 1-4 already produced above): "Select/Set+Store
+        // Hotcue" is a single catalog command whose actual target hotcue
+        // (1-8) is a separate "Value" parameter in Mapping Details, not
+        // the Deck field -- the catalog's own range (min -1 / max 7,
+        // "---"/HotCue 1-8) confirms this, and SetValueTo is the binary
+        // field that already exists in MappingSettings for exactly this
+        // purpose ("Builds brand-new settings... setValueTo" -- see
+        // MappingSettings' constructor). 0 = HotCue 1 ... 7 = HotCue 8
+        // (catalog's -1/"---" = "no hotcue selected" is deliberately
+        // never emitted here). 8 hotcues x 4 decks = 32 instances per
+        // direction. VERIFY after import: Controller Manager's Mapping
+        // Details "Value" dropdown should show the matching "HotCue N"
+        // for each generated row -- this binary-field mapping is inferred
+        // from the catalog's documented range, not yet independently
+        // confirmed in Traktor's own UI the way the Deck-field expansion was.
+        foreach (var command in catalog.Commands)
+        {
+            if (!HotcueValueCommandIds.Contains(command.Id))
+                continue;
+            for (int slot = 0; slot < QuadDeckValues.Length; slot++)
+            {
+                string deckSuffix = slot == 0 ? "" : $" [slot {QuadDeckLabels[slot]}]";
+                for (int hotcue = 0; hotcue < HotcueCount; hotcue++)
+                {
+                    string suffix = $"{deckSuffix} [HotCue {hotcue + 1}]";
+                    if (command.HasIn)
+                        Add(command, MappingType.In, QuadDeckValues[slot], suffix, setValueTo: hotcue);
+                    if (command.HasOut)
+                        Add(command, MappingType.Out, QuadDeckValues[slot], suffix, setValueTo: hotcue);
+                }
             }
         }
 

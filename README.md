@@ -75,13 +75,19 @@ own Traktor-automation code) would end up here either way.
     idea, but every command whose catalog `target` is `"deck"` gets 4
     instances (Decks A/B/C/D, Traktor's own deck ceiling) and every
     `"FX unit"`-target command gets 4 instances (FX 1/2/3/4), each on its
-    own new CC slot (1912 mappings total for the v4.5.1 catalog). Deck
+    own new CC slot (1968 mappings total for the v4.5.1 catalog, including
+    the hotcue-value expansion below). Deck
     A / FX 1 keep the exact same CC assignments `generate-full-mapping`
     would produce, so an already-imported master mapping's bindings don't
     move -- this just adds the missing B/C/D and FX 2/3/4 instances.
     Commands with no per-instance meaning (global settings, browser
     actions, etc.) and Remix Deck commands (their own, separate
     4-decks-x-4-slots addressing) stay single-instance either way.
+    "Select/Set+Store Hotcue" additionally gets its own value axis --
+    its catalog entry documents 8 discrete values (HotCue 1-8), each
+    needing its own mapping instance the same way a second deck does --
+    so it ends up with 8 hotcues x 4 decks = 32 instances per direction,
+    the full exposed surface up to Traktor's own 8-hotcue ceiling.
 - **`data/traktor_commands_catalog_v4.5.1.json`** -- every command Traktor
   Pro 4.5.1's Controller Manager offers, with the id a `.tsi` carries for
   each. Sourced from [Interaktiv Audio](https://interaktivaudio.com/traktor-commands)
@@ -100,9 +106,10 @@ without building anything:
 
 - **`quad-mapping.tsi`** (recommended) -- all 524 commands, every
   deck-scoped command on Decks A/B/C/D and every FX-unit-scoped command on
-  FX 1/2/3/4 (1912 bindings). The full exposed surface up to Traktor's own
+  FX 1/2/3/4 (1968 bindings). The full exposed surface up to Traktor's own
   4-deck ceiling, built so you never have to come back to Controller
-  Manager just to add a second (or third, or fourth) deck or FX unit later.
+  Manager just to add a second (or third, or fourth) deck or FX unit
+  later -- including all 8 hotcues x 4 decks for "Select/Set+Store Hotcue".
 - **`master-mapping.tsi`** -- the older, single-instance-per-command
   version (877 bindings: Deck A / FX Unit 1 only), kept for anyone who
   specifically wants the smaller file.
