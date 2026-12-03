@@ -8,6 +8,12 @@ operations (verify/inspect a file, generate a full mapping) and a complete
 per-field mapping editor, so DJs who have no reason to touch a command line
 can still build and tweak mappings by hand.
 
+## Screenshots
+
+| Quick Actions (bulk ops) | Mapping Editor (per-field) | Help (in-app docs) |
+|---|---|---|
+| ![Quick Actions tab](docs/screenshots/quick-actions.png) | ![Mapping Editor tab](docs/screenshots/mapping-editor.png) | ![Help tab](docs/screenshots/help.png) |
+
 ## Why this exists
 
 The `.tsi` binary mapping format was reverse-engineered for Traktor Pro 2.x
