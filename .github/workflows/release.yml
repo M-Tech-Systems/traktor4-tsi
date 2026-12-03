@@ -1,0 +1,104 @@
+name: Release
+
+# Builds and attaches compiled binaries to a GitHub Release whenever a
+# "v*" tag is pushed, so people who don't want to build from source have
+# something to download. CLI is published self-contained + single-file
+# (pure managed code, safe to flatten); the GUI is published self-contained
+# as a folder (Avalonia's native Skia deps are safer un-flattened), zipped
+# per platform; macOS additionally gets a real double-clickable .app bundle
+# via scripts/package-macos-app.sh (needs a real macOS runner for
+# sips/iconutil).
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-cli:
+    strategy:
+      matrix:
+        rid: [win-x64, linux-x64, osx-x64, osx-arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish CLI (self-contained, single-file)
+        run: |
+          dotnet publish src/Traktor4Tsi.Cli/Traktor4Tsi.Cli.csproj \
+            -c Release -r ${{ matrix.rid }} --self-contained true \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -o publish/cli-${{ matrix.rid }}
+          cp -r data publish/cli-${{ matrix.rid }}/data
+      - name: Zip
+        run: |
+          cd publish
+          zip -r ../traktor4tsi-cli-${{ matrix.rid }}.zip cli-${{ matrix.rid }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traktor4tsi-cli-${{ matrix.rid }}
+          path: traktor4tsi-cli-${{ matrix.rid }}.zip
+
+  build-gui:
+    strategy:
+      matrix:
+        rid: [win-x64, linux-x64, osx-x64, osx-arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish GUI (self-contained)
+        run: |
+          dotnet publish src/Traktor4Tsi.Gui/Traktor4Tsi.Gui.csproj \
+            -c Release -r ${{ matrix.rid }} --self-contained true \
+            -o publish/gui-${{ matrix.rid }}
+      - name: Zip
+        run: |
+          cd publish
+          zip -r ../traktor4tsi-gui-${{ matrix.rid }}.zip gui-${{ matrix.rid }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traktor4tsi-gui-${{ matrix.rid }}
+          path: traktor4tsi-gui-${{ matrix.rid }}.zip
+
+  package-macos-app:
+    strategy:
+      matrix:
+        rid: [osx-arm64, osx-x64]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build .app bundle
+        run: ./scripts/package-macos-app.sh ${{ matrix.rid }}
+      - name: Zip the .app bundle
+        run: |
+          cd dist
+          zip -r ../traktor4tsi-gui-${{ matrix.rid }}-app.zip traktor4-tsi.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traktor4tsi-gui-${{ matrix.rid }}-app
+          path: traktor4tsi-gui-${{ matrix.rid }}-app.zip
+
+  create-release:
+    needs: [build-cli, build-gui, package-macos-app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create/update the GitHub Release for this tag
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+          generate_release_notes: true
